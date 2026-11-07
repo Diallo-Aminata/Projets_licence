@@ -177,6 +177,11 @@ class Programmation_voyages extends Controller
             $destination = substr($car->status_car, 11);
             $prog = $programmation_voyage->getProgrammationActivePourCar($car->id_car, $destination);
             $car->numeroGareDestination = $prog->numeroGareDestination ?? null;
+            // Gare "sans guichet" (cf. ajout_sans_guichet_agence.sql) : aucun chef d'escale n'y
+            // est rattache, donc seul un Admin voit ce car dans cette liste — le signaler
+            // visuellement pour qu'il sache qu'une action particuliere l'attend (programmer le
+            // retour, recuperer le bordereau d'escale papier rempli sur place).
+            $car->destinationSansGuichet = !empty($prog->destinationSansGuichet);
         }
 
         // Dernière programmation existante (pour pré-remplissage à la demande, cf. bouton "Reproduire").

@@ -79,7 +79,9 @@ class  Liste_gares extends  Controller
             $code = $_POST["code"];
             $tel = $_POST["tel"];
             $idAgence = $_POST["idAgence"];
-            $liste_gare->editAgence(['idAgence' => $idAgence, 'numeroGare' => $numeroGare, 'localite' => $localite, 'code' => $code, 'tel' => $tel]);
+            // Checkbox simple (pas de tableau "add to row" ici) : absente du POST si decochee.
+            $sansGuichet = isset($_POST['sans_guichet']) ? 1 : 0;
+            $liste_gare->editAgence(['idAgence' => $idAgence, 'numeroGare' => $numeroGare, 'localite' => $localite, 'code' => $code, 'tel' => $tel, 'sans_guichet' => $sansGuichet]);
             header("Location: " . BASE_URL . "/admin/Liste_gares/index");
             // exit;
         }

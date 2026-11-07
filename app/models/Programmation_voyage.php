@@ -634,7 +634,7 @@ $fromAndWhere = "liaison_car_trajet
     public function getProgrammationActivePourCar($id_car, $destination)
     {
         $sql = "SELECT pv.id_programmation, pv.date_enregistre, pv.id_horaire, pv.decolle_le, pv.localite_user,
-                       a.numeroGare AS numeroGareDestination
+                       a.numeroGare AS numeroGareDestination, a.sans_guichet AS destinationSansGuichet
                 FROM programmation_voyage pv
                 LEFT JOIN agence a ON a.idAgence = pv.id_agence_destination
                 WHERE pv.id_car_programmer = :id_car AND pv.id_trajet = :destination AND pv.statut = 'active'

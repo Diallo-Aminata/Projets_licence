@@ -199,6 +199,11 @@
                                                     echo ' <span class="text-muted">(Gare ' . htmlspecialchars($car->numeroGareDestination) . ')</span>';
                                                 }
                                             ?>
+                                            <?php if (!empty($car->destinationSansGuichet)): ?>
+                                                <br><span class="badge bg-warning text-dark mt-1" title="Pas d'agent sur place : pensez a recuperer le bordereau d'escale papier et a programmer le retour.">
+                                                    <i class="bx bx-error-circle"></i> Sans guichet
+                                                </span>
+                                            <?php endif; ?>
                                         </td>
                                         <td>
                                             <?php if (($_SESSION['droit'] ?? null) !== 'PDG'): ?>

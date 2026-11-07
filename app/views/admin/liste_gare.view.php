@@ -165,6 +165,9 @@
                                                     <?php else: ?>
                                                         <span class="badge bg-success">Active</span>
                                                     <?php endif; ?>
+                                                    <?php if (!empty($liste->sans_guichet)): ?>
+                                                        <span class="badge bg-secondary" title="Pas d'agent sur place : ventes du retour saisies via un Bordereau d'escale">Sans guichet</span>
+                                                    <?php endif; ?>
                                                 </td>
                                                 <td class=" " data-label="Action">
                                                     <div class="dropup text-center">
@@ -180,6 +183,7 @@
                                                                 data-localite="<?= htmlspecialchars($liste->localite, ENT_QUOTES) ?>"
                                                                 data-code="<?= htmlspecialchars($liste->code, ENT_QUOTES) ?>"
                                                                 data-tel="<?= htmlspecialchars($liste->tel, ENT_QUOTES) ?>"
+                                                                data-sans-guichet="<?= !empty($liste->sans_guichet) ? '1' : '0' ?>"
                                                                 href="">Modifier</a>
                                                             <a class="dropdown-item" href="<?= BASE_URL ?>/admin/Liste_gares/suspend/<?= $liste->idAgence ?>">
                                                                 <?= (isset($liste->status) && $liste->status == 0) ? 'Activer' : 'Suspendre' ?>
@@ -257,6 +261,15 @@
                             <small id="messageErreur" class="text-danger"></small>
                         </div>
                         <div class="col-md-12">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="sans_guichet" value="1" id="inputSansGuichet">
+                                <label class="form-check-label" for="inputSansGuichet">
+                                    Sans guichet
+                                    <small class="text-muted d-block">Pas d'agent sur place : les ventes du retour se saisissent via un Bordereau d'escale.</small>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="col-md-12">
                             <div class="d-md-flex d-grid align-items-center gap-3">
                                 <?php if (($_SESSION['droit'] ?? null) !== 'PDG'): ?>
                                 <button type="submit" name="edit"
@@ -322,6 +335,19 @@
                                     <label class="form-label fw-semibold">Numéro Orange (Mobile Money) <span class="text-danger">*</span></label>
                                     <input type="text" class="form-control gare-tel <?= in_array('tel', $champsErreur, true) ? 'is-invalid' : '' ?>" maxlength="11" name="tel[]" placeholder="Ex: 78907812" required autocomplete="off" value="<?= htmlspecialchars($ligne['tel']) ?>">
                                     <small class="text-danger mt-1 d-block gare-tel-error"></small>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-check">
+                                        <!-- Pas de "name" sur la case : le champ hidden juste apres (toujours
+                                             present, synchronise en JS) porte la valeur envoyee, pour que
+                                             chaque ligne reste alignee meme quand la case est decochee. -->
+                                        <input class="form-check-input sans-guichet-checkbox" type="checkbox" <?= !empty($ligne['sans_guichet']) ? 'checked' : '' ?>>
+                                        <input type="hidden" name="sans_guichet[]" class="sans-guichet-hidden" value="<?= !empty($ligne['sans_guichet']) ? '1' : '0' ?>">
+                                        <label class="form-check-label">
+                                            Sans guichet
+                                            <small class="text-muted d-block">Pas d'agent sur place : les ventes du retour se saisissent via un Bordereau d'escale.</small>
+                                        </label>
+                                    </div>
                                 </div>
                                 <div class="col-md-1 d-flex align-items-start justify-content-end">
                                     <button type="button" class="btn btn-outline-danger remove-row-btn mt-4 <?= count($lignesAffichees) <= 1 ? 'd-none' : '' ?>" title="Retirer cette ligne">
@@ -456,6 +482,16 @@
                 }
             });
 
+            // La case "Sans guichet" n'a pas de "name" : c'est le hidden juste apres qui
+            // porte la valeur envoyee (toujours present, donc jamais de decalage d'index
+            // avec les autres champs de la ligne si la case reste decochee).
+            rowsContainer.addEventListener("change", function(e) {
+                if (!e.target.matches(".sans-guichet-checkbox")) {
+                    return;
+                }
+                e.target.closest(".gare-row").querySelector(".sans-guichet-hidden").value = e.target.checked ? "1" : "0";
+            });
+
             addBtn.addEventListener("click", function() {
                 const firstRow = rowsContainer.querySelector(".gare-row");
                 const newRow = firstRow.cloneNode(true);
@@ -468,6 +504,11 @@
                 if (alerte) {
                     alerte.closest(".col-12").remove();
                 }
+                // cloneNode(true) copie aussi l'etat "checked" : une nouvelle ligne doit
+                // repartir decochee, hidden remis a "0" en consequence.
+                const sansGuichetCheckbox = newRow.querySelector(".sans-guichet-checkbox");
+                sansGuichetCheckbox.checked = false;
+                newRow.querySelector(".sans-guichet-hidden").value = "0";
                 rowsContainer.appendChild(newRow);
                 toggleRemoveButtons();
             });

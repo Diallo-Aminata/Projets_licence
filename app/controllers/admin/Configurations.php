@@ -274,13 +274,15 @@ class Configurations extends Controller
         // compagnie : un Admin ne gere qu'une seule compagnie (la sienne), mais un super_admin
         // edite des comptes de plusieurs compagnies depuis cette meme liste -- il faut donc les
         // bonnes gares pour CHAQUE ligne, jamais un select unique qui melangerait tout.
+        // Meme exclusion des agences "sans guichet" que pour la creation (cf. add_utilisateurs()) :
+        // personne sur place pour s'y connecter.
         if ($role === 'super_admin') {
-            $toutesGares = $configuration->SelectAllData('idAgence, localite, numeroGare, id_compagnie', 'agence');
+            $toutesGares = $configuration->FetchSelectWheres('idAgence, localite, numeroGare, id_compagnie', 'agence', 'sans_guichet = 0');
         } else {
             $toutesGares = $configuration->FetchSelectWheres(
                 'idAgence, localite, numeroGare, id_compagnie',
                 'agence',
-                'id_compagnie = :id_compagnie',
+                'id_compagnie = :id_compagnie AND sans_guichet = 0',
                 ['id_compagnie' => $id_compagnie]
             );
         }
@@ -339,6 +341,8 @@ class Configurations extends Controller
 
         $listeGares = [];
 
+        // Une agence "sans guichet" (cf. ajout_sans_guichet_agence.sql) n'a personne sur
+        // place pour s'y connecter : exclue de la liste des gares assignables à un compte.
         if ($_SESSION['droit'] === 'Admin' && isset($_SESSION['id_compagnie'])) {
             $id_compagnie = $_SESSION['id_compagnie'];
 
@@ -346,12 +350,12 @@ class Configurations extends Controller
             $listeGares = $configuration->FetchSelectWheres(
                 '*',
                 'agence',
-                'id_compagnie = :id_compagnie',
+                'id_compagnie = :id_compagnie AND sans_guichet = 0',
                 ['id_compagnie' => $id_compagnie]
             );
         } else {
-            // SuperAdmin ou autres → voir toutes les gares
-            $listeGares = $configuration->SelectAllData("*", "agence");
+            // SuperAdmin ou autres → voir toutes les gares (avec guichet)
+            $listeGares = $configuration->FetchSelectWheres('*', 'agence', 'sans_guichet = 0');
         }
 
         // Ensuite, envoie à la vue

@@ -16,12 +16,17 @@ class Liste_gare extends Model
         $numeroGares = $_POST['numeroGare'] ?? [];
         $codes = $_POST['code'] ?? [];
         $tels = $_POST['tel'] ?? [];
+        // Un champ hidden ("0") suit chaque case a cocher dans la vue, donc cette entree
+        // existe toujours pour chaque ligne (contrairement a une checkbox seule, omise du
+        // POST si decochee) : les index restent alignes avec les autres tableaux ci-dessus.
+        $sansGuichets = $_POST['sans_guichet'] ?? [];
 
         if (!is_array($localites)) {
             $localites = [$localites];
             $numeroGares = [$numeroGares];
             $codes = [$codes];
             $tels = [$tels];
+            $sansGuichets = [$sansGuichets];
         }
 
         $db = $this->connect();
@@ -40,6 +45,7 @@ class Liste_gare extends Model
             $numeroGare = trim($numeroGares[$index] ?? '');
             $code = trim($codes[$index] ?? '');
             $tel = trim($tels[$index] ?? '');
+            $sansGuichet = (($sansGuichets[$index] ?? '0') === '1') ? 1 : 0;
 
             if ($localite === '' && $numeroGare === '' && $code === '' && $tel === '') {
                 continue; // ligne "add to row" jamais remplie : pas une vraie tentative
@@ -113,6 +119,7 @@ class Liste_gare extends Model
                 'numeroGare' => $numeroGare,
                 'code' => $code,
                 'tel' => $tel,
+                'sans_guichet' => $sansGuichet,
                 'champs_en_erreur' => array_values(array_unique($champsEnErreur)),
                 'erreur' => implode(' ', array_unique($messages)),
             ];
@@ -140,8 +147,8 @@ class Liste_gare extends Model
         try {
             $db->beginTransaction();
             $insert = $db->prepare(
-                "INSERT INTO agence(code, localite, numeroGare, tel, id_compagnie)
-                 VALUES(:code, :localite, :numeroGare, :tel, :id_compagnie)"
+                "INSERT INTO agence(code, localite, numeroGare, tel, id_compagnie, sans_guichet)
+                 VALUES(:code, :localite, :numeroGare, :tel, :id_compagnie, :sans_guichet)"
             );
             foreach ($lignes as $ligne) {
                 $insert->execute([
@@ -149,7 +156,8 @@ class Liste_gare extends Model
                     ':localite' => $ligne['localite'],
                     ':numeroGare' => $ligne['numeroGare'],
                     ':tel' => $ligne['tel'],
-                    ':id_compagnie' => $id_compagnie
+                    ':id_compagnie' => $id_compagnie,
+                    ':sans_guichet' => $ligne['sans_guichet']
                 ]);
             }
             $db->commit();
@@ -170,7 +178,8 @@ class Liste_gare extends Model
            SET numeroGare =:numeroGare,
                localite=:localite,
                code=:code,
-                tel=:tel
+                tel=:tel,
+                sans_guichet=:sans_guichet
                 WHERE idAgence=:idAgence";
 
         $params = [
@@ -178,6 +187,7 @@ class Liste_gare extends Model
             ":localite" => $data['localite'],
             ':code' => $data['code'],
             ':tel' => $data['tel'],
+            ':sans_guichet' => $data['sans_guichet'] ?? 0,
             ':idAgence' => $data['idAgence'],
         ];
 

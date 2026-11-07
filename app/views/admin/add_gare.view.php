@@ -180,6 +180,20 @@
                                                 <small class="text-danger mt-1 d-block gare-tel-error"></small>
                                             </div>
 
+                                            <div class="col-md-6 d-flex align-items-center">
+                                                <div class="form-check">
+                                                    <!-- Pas de "name" sur la case : le champ hidden juste apres (toujours
+                                                         present, synchronise en JS) porte la valeur envoyee, pour que
+                                                         chaque ligne reste alignee meme quand la case est decochee. -->
+                                                    <input class="form-check-input sans-guichet-checkbox" type="checkbox" <?= !empty($ligne['sans_guichet']) ? 'checked' : '' ?>>
+                                                    <input type="hidden" name="sans_guichet[]" class="sans-guichet-hidden" value="<?= !empty($ligne['sans_guichet']) ? '1' : '0' ?>">
+                                                    <label class="form-check-label">
+                                                        Sans guichet
+                                                        <small class="text-muted d-block">Pas d'agent sur place : les ventes du retour se saisissent via un Bordereau d'escale.</small>
+                                                    </label>
+                                                </div>
+                                            </div>
+
                                             <div class="col-md-1 d-flex align-items-start justify-content-end">
                                                 <button type="button" class="btn btn-outline-danger remove-row-btn mt-4 <?= count($lignesAffichees) <= 1 ? 'd-none' : '' ?>" title="Retirer cette ligne">
                                                     <i class="bx bx-trash"></i>
@@ -290,6 +304,16 @@
                 }
             });
 
+            // La case "Sans guichet" n'a pas de "name" : c'est le hidden juste apres qui
+            // porte la valeur envoyee (toujours present, donc jamais de decalage d'index
+            // avec les autres champs de la ligne si la case reste decochee).
+            rowsContainer.addEventListener("change", function(e) {
+                if (!e.target.matches(".sans-guichet-checkbox")) {
+                    return;
+                }
+                e.target.closest(".gare-row").querySelector(".sans-guichet-hidden").value = e.target.checked ? "1" : "0";
+            });
+
             addBtn.addEventListener("click", function() {
                 const firstRow = rowsContainer.querySelector(".gare-row");
                 const newRow = firstRow.cloneNode(true);
@@ -298,6 +322,11 @@
                     input.classList.remove("is-invalid");
                 });
                 newRow.querySelector(".gare-tel-error").textContent = "";
+                // cloneNode(true) copie aussi l'etat "checked" : une nouvelle ligne doit
+                // repartir decochee, hidden remis a "0" en consequence.
+                const sansGuichetCheckbox = newRow.querySelector(".sans-guichet-checkbox");
+                sansGuichetCheckbox.checked = false;
+                newRow.querySelector(".sans-guichet-hidden").value = "0";
                 // La ligne clonée peut être une ligne rejouée après erreur (avec son bandeau
                 // d'erreur) : on ne veut pas le dupliquer sur la nouvelle ligne vide.
                 const alerte = newRow.querySelector(".alert-danger");
