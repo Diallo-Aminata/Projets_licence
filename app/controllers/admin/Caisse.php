@@ -663,7 +663,7 @@ class Caisse extends Controller
         $idAgence    = (int)$caisse->id_agence;
         $idCompagnie = (int)$caisse->id_compagnie;
 
-        $chefs = $model->getChefsDEscale($idAgence, $idCompagnie);
+        $chefs = $model->getChefsDEscale($idAgence, $idCompagnie, $idUser);
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['effectuer_versement'])) {
             if (!csrf_verify()) {

@@ -32,15 +32,16 @@
                             <input type="hidden" name="id_caisse_user" value="<?= $caisse->id_caisse_user ?>">
 
                             <div class="mb-4">
-                                <label class="form-label fw-semibold">Chef d'escale destinataire <span class="text-danger">*</span></label>
+                                <label class="form-label fw-semibold">Destinataire (validera ce versement) <span class="text-danger">*</span></label>
                                 <select name="id_chef_escale" class="form-select" required>
-                                    <option value="">-- Sélectionner le chef d'escale --</option>
+                                    <option value="">-- Sélectionner le destinataire --</option>
                                     <?php foreach ($chefs as $chef): ?>
                                         <option value="<?= $chef->idUser ?>"><?= htmlspecialchars($chef->utilisateurs) ?></option>
                                     <?php endforeach; ?>
                                 </select>
+                                <div class="form-text">Vous ne pouvez pas vous désigner vous-même. Un autre chef d'escale de cette gare s'il y en a un, sinon un Admin de la compagnie.</div>
                                 <?php if(empty($chefs)): ?>
-                                    <div class="text-danger small mt-1">Aucun chef d'escale configuré pour cette gare.</div>
+                                    <div class="text-danger small mt-1">Aucun destinataire disponible : contactez un administrateur.</div>
                                 <?php endif; ?>
                             </div>
 

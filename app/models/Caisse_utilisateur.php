@@ -400,7 +400,14 @@ class Caisse_utilisateur extends Model
             return false;
         }
         if (!$idChef) {
-            $this->set_flash("Veuillez sélectionner un chef d'escale.", "danger");
+            $this->set_flash("Veuillez sélectionner un destinataire.", "danger");
+            return false;
+        }
+        // Defense en profondeur : getChefsDEscale() exclut deja l'emetteur de la liste
+        // proposee, mais un id_chef_escale poste a la main pourrait encore viser l'emetteur
+        // lui-meme -- aucun versement ne doit pouvoir etre auto-approuve plus tard.
+        if ($idChef === $idUser) {
+            $this->set_flash("Vous ne pouvez pas vous désigner vous-même comme destinataire du versement.", "danger");
             return false;
         }
 
@@ -420,19 +427,26 @@ class Caisse_utilisateur extends Model
             return false;
         }
 
-        // Le formulaire ne propose que les chefs d'escale de la même gare/compagnie
-        // (getChefsDEscale()), mais rien ne revérifiait côté serveur que l'ID posté l'est
-        // toujours : un id_chef_escale trafiqué pouvait viser un chef d'une AUTRE compagnie
-        // (le versement restait alors orphelin, invisible de tous, mais l'argent de la caisse
-        // était quand même marqué "versé" sans destinataire valide).
+        // Le formulaire ne propose que les chefs d'escale de la même gare (hors émetteur) ou,
+        // à défaut, les Admin de la compagnie (cf. getChefsDEscale()), mais rien ne
+        // revérifiait côté serveur que l'ID posté l'est toujours : un id_chef_escale trafiqué
+        // pouvait viser un chef d'une AUTRE compagnie (le versement restait alors orphelin,
+        // invisible de tous, mais l'argent de la caisse était quand même marqué "versé" sans
+        // destinataire valide). validerVersement() laisse déjà n'importe quel Admin de la
+        // compagnie valider un versement indépendamment de id_chef_escale : accepter un Admin
+        // ici ne change donc rien à qui peut valider, juste à qui peut être désigné.
         $chefValide = $pdo->prepare("
             SELECT idUser FROM utilisateur
-            WHERE idUser = :chef AND droit = 'chef_d_escale' AND id_agence = :agence AND id_compagnie = :compagnie
+            WHERE idUser = :chef AND id_compagnie = :compagnie
+              AND (
+                  (droit = 'chef_d_escale' AND id_agence = :agence)
+                  OR droit IN ('Admin', 'super_admin')
+              )
             LIMIT 1
         ");
         $chefValide->execute([':chef' => $idChef, ':agence' => $caisse->id_agence, ':compagnie' => $caisse->id_compagnie]);
         if (!$chefValide->fetch()) {
-            $this->set_flash("Ce chef d'escale ne correspond pas à la gare de cette caisse.", "danger");
+            $this->set_flash("Ce destinataire ne correspond pas à la gare ou à la compagnie de cette caisse.", "danger");
             return false;
         }
 
@@ -805,7 +819,17 @@ class Caisse_utilisateur extends Model
     }
 
     /** Chefs d'escale disponibles pour une agence (pour le formulaire de versement) */
-    public function getChefsDEscale(int $idAgence, int $idCompagnie): array
+    /**
+     * Destinataires possibles d'un versement : d'autres chefs d'escale de la MEME gare,
+     * en excluant systematiquement $idUserAExclure (celui qui verse) -- sans quoi un chef
+     * d'escale seul sur sa gare pouvait se designer lui-meme puis s'auto-valider plus tard
+     * (aucun controle a quatre yeux). S'il n'y a personne d'autre sur cette gare (cas le
+     * plus frequent, une seule gare = un seul chef d'escale), on propose les Admin de la
+     * compagnie a la place : validerVersement() les laisse deja valider n'importe quel
+     * versement de leur compagnie independamment de la valeur stockee dans id_chef_escale,
+     * donc aucun autre changement n'est necessaire pour que ce choix fonctionne.
+     */
+    public function getChefsDEscale(int $idAgence, int $idCompagnie, int $idUserAExclure = 0): array
     {
         $pdo  = $this->connect();
         $stmt = $pdo->prepare("
@@ -815,9 +839,25 @@ class Caisse_utilisateur extends Model
               AND id_agence = :agence
               AND id_compagnie = :comp
               AND status = 1
+              AND idUser != :exclure
         ");
-        $stmt->execute([':agence' => $idAgence, ':comp' => $idCompagnie]);
-        return $stmt->fetchAll(PDO::FETCH_OBJ);
+        $stmt->execute([':agence' => $idAgence, ':comp' => $idCompagnie, ':exclure' => $idUserAExclure]);
+        $chefs = $stmt->fetchAll(PDO::FETCH_OBJ);
+
+        if (!empty($chefs)) {
+            return $chefs;
+        }
+
+        $stmtAdmins = $pdo->prepare("
+            SELECT idUser, utilisateurs
+            FROM utilisateur
+            WHERE droit IN ('Admin', 'super_admin')
+              AND id_compagnie = :comp
+              AND status = 1
+              AND idUser != :exclure
+        ");
+        $stmtAdmins->execute([':comp' => $idCompagnie, ':exclure' => $idUserAExclure]);
+        return $stmtAdmins->fetchAll(PDO::FETCH_OBJ);
     }
 
     /** Historique des caisses d'un utilisateur */
