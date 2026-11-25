@@ -52,6 +52,12 @@ class Permission extends Model
         // absente de NOMS_PERMISSIONS_CHEF_ESCALE/BILLET/COLIS : un chef d'escale ou un
         // simple Utilisateur ne la recoit que si l'Admin la lui attribue explicitement.
         'Salaire_apercu',
+        // Etat de la flotte : vue de supervision globale (tous les cars/camions de la
+        // compagnie). Meme principe que Salaire_apercu ci-dessus : volontairement absente
+        // de NOMS_PERMISSIONS_CHEF_ESCALE, un chef d'escale ne la recoit que si l'Admin la
+        // lui attribue explicitement (cf. Flotte::__construct(), qui ne verifiait avant
+        // que le role, rendant cette permission impossible a accorder a qui que ce soit).
+        'Flotte_apercue',
     ];
 
     // Chef d'escale : toutes les permissions par défaut SAUF la programmation fixe

@@ -650,13 +650,11 @@ $fromAndWhere = "liaison_car_trajet
     // — vue d'ensemble pour l'ecran "Etat de la flotte". Contrairement a getCarsInTransit()/
     // getCarsBloques(), qui ne montrent chacun qu'un sous-ensemble filtre, celle-ci renvoie
     // une ligne par car (LEFT JOIN) pour que meme les cars sans transit en cours apparaissent.
-    // Reserve a Admin/super_admin/PDG (PDG en lecture seule) : vue de supervision globale.
+    // Acces controle en amont par Flotte::__construct() (permission Flotte_apercue), pas ici :
+    // vue de supervision globale, potentiellement accordee a un chef d'escale si l'Admin le
+    // decide, donc plus reservee a un role fixe.
     public function getEtatFlotte()
     {
-        if (!in_array($_SESSION['droit'] ?? null, ['Admin', 'super_admin', 'PDG'], true)) {
-            return [];
-        }
-
         $select = "c.id_car, c.numero_car, c.matriculle, c.nbr_place, c.status_car,
                    pv.id_programmation, pv.decolle_le, pv.date_enregistre, pv.id_horaire,
                    pv.localite_user AS origine, pv.id_trajet AS destination,

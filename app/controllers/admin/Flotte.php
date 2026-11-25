@@ -5,12 +5,12 @@ class Flotte extends Controller
 
     public function __construct()
     {
-        $this->requireLogin();
-        if (!in_array($_SESSION['droit'] ?? null, ['Admin', 'super_admin', 'PDG'], true)) {
-            (new Configuration($_SESSION['id_utilisateur']))->set_flash("Accès refusé.", "danger");
-            header('Location: ' . BASE_URL . '/admin/Homes/home');
-            exit();
-        }
+        // Permission nommee (pas un role code en dur) : sans ca, un Admin n'a aucun moyen
+        // d'accorder cet ecran a un chef d'escale, meme via "Gerer les permissions" --
+        // accordee par defaut a Admin/super_admin/PDG a la creation de compte (cf.
+        // Permission::NOMS_PERMISSIONS_PAR_DEFAUT), backfillee pour les comptes deja
+        // existants (cf. ajout_flotte_apercue_permission.sql).
+        $this->requirePermission('Flotte_apercue');
     }
 
     public function index()
