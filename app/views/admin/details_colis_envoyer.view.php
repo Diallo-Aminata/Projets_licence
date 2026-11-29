@@ -144,7 +144,7 @@
                                             <option value="" disabled selected>Choisir un car</option>
                                             <?php foreach ($autresVehicules as $car): ?>
                                                 <option value="<?= htmlspecialchars($car['id_car_programmer']) ?>">
-                                                    Car N°<?= htmlspecialchars($car['id_car_programmer']) ?> —
+                                                    Car N°<?= htmlspecialchars($car['numero_car']) ?> —
                                                     Départ: <?= htmlspecialchars($car['id_horaire']) ?> —
                                                     Destination: <?= htmlspecialchars($car['id_trajet']) ?>
                                                 </option>

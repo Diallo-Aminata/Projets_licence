@@ -267,10 +267,16 @@ date_default_timezone_set('Africa/Bamako');
     $liste_camions = $envoie_colis->getCamionsActifs();
 
 
-    // Si un car est sélectionné depuis un GET ou POST
-    $id_car = $_GET['id_car'] ?? ($_POST['id_car_selectionner'] ?? null);
-    if ($id_car) {
-      $car_selectionne = $envoie_colis->getCarById($id_car);
+    // Le select "car" envoie id_programmation (cle unique de la rotation choisie, pas
+    // l'id du car lui-meme) : un meme car peut avoir plusieurs rotations/programmations
+    // actives le meme jour, seul id_programmation les distingue sans ambiguite (cf.
+    // getCarByProgrammation()). Le POST d'envoi a besoin du vrai id_car (id_car_programmer),
+    // resolu ci-dessous a partir de la programmation trouvee.
+    $idProgrammationSelectionnee = $_GET['id_car'] ?? ($_POST['id_car_selectionner'] ?? null);
+    $id_car = null;
+    if ($idProgrammationSelectionnee) {
+      $car_selectionne = $envoie_colis->getCarByProgrammation((int)$idProgrammationSelectionnee);
+      $id_car = $car_selectionne['id_car_programmer'] ?? null;
     }
 
     $id_camion = $_GET['id_camion'] ?? ($_POST['id_camion_selectionner'] ?? null);
@@ -281,7 +287,6 @@ date_default_timezone_set('Africa/Bamako');
     // Traitement de l'envoi des colis
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['submit'])) {
       $colis_ids = $_POST['selected_colis'] ?? [];
-      $id_car = $_POST['id_car_selectionner'] ?? null;
       $id_camion = $_POST['id_camion_selectionner'] ?? null;
 
       if (!empty($colis_ids) && !empty($id_camion)) {

@@ -46,9 +46,9 @@
                             <select id="id_car_selectionner" name="id_car_selectionner" class="form-select shadow-sm">
                                 <option value="">-- Choisir un car --</option>
                                 <?php foreach ($liste_cars as $car): ?>
-                                    <option value="<?= $car['id_car_programmer'] ?>"
-                                        <?= (!empty($car_selectionne) && $car['id_car_programmer'] == $car_selectionne['id_car_programmer']) ? 'selected' : '' ?>>
-                                        Car N°<?= $car['id_car_programmer'] ?> —
+                                    <option value="<?= $car['id_programmation'] ?>"
+                                        <?= (!empty($car_selectionne) && $car['id_programmation'] == $car_selectionne['id_programmation']) ? 'selected' : '' ?>>
+                                        Car N°<?= $car['numero_car'] ?> —
                                         Départ: <?= $car['id_horaire'] ?> —
                                         Destination: <?= $car['id_trajet'] ?>
                                     </option>
@@ -56,7 +56,7 @@
                             </select>
                             <?php if (!empty($car_selectionne)): ?>
                                 <div class="form-text text-success">
-                                    <i class="bx bx-check-circle"></i> Car N°<?= htmlspecialchars($car_selectionne['id_car_programmer']) ?> présélectionné (départ <?= htmlspecialchars($car_selectionne['id_horaire']) ?> vers <?= htmlspecialchars($car_selectionne['id_trajet']) ?>).
+                                    <i class="bx bx-check-circle"></i> Car N°<?= htmlspecialchars($car_selectionne['numero_car']) ?> présélectionné (départ <?= htmlspecialchars($car_selectionne['id_horaire']) ?> vers <?= htmlspecialchars($car_selectionne['id_trajet']) ?>).
                                 </div>
                             <?php endif; ?>
                         </div>

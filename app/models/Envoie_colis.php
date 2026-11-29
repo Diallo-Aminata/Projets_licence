@@ -131,28 +131,36 @@ class Envoie_colis extends Model
    //    return !empty($result) ? $result[0] : null;
       
    // }
-   public function getCarById($id)
-{
-    // programmation_voyage.id_horaire stocke directement l'heure (ex: "04:00:00"),
-    // pas l'id de la table horaire : la jointure doit se faire sur heuredepart, pas id_heure.
-    $result = $this->FetchSelectWhere1(
-        "*",
-        "programmation_voyage
-         INNER JOIN horaire
-            ON horaire.heuredepart = programmation_voyage.id_horaire
-           AND horaire.id_compagnie = programmation_voyage.id_compagnie",
-        "programmation_voyage.id_car_programmer = :id_car_programmer
-         AND programmation_voyage.id_compagnie = :id_compagnie
-         AND programmation_voyage.date_enregistre = :today",
-        [
-            ":id_car_programmer" => $id,
+   // Cible la programmation EXACTE choisie dans le menu deroulant (id_programmation, cle
+   // primaire unique), pas juste "ce car aujourd'hui" : un meme car peut avoir plusieurs
+   // rotations actives le meme jour (ou un reliquat de programmation desactivee cote
+   // billetterie, cf. Add_billet::desactiverProgrammation()), et l'ancien filtrage par
+   // seul id_car_programmer+date pouvait alors remonter une AUTRE ligne au hasard (aucun
+   // ORDER BY), affichant un trajet/destination qui n'etait pas celui reellement selectionne.
+   // Ajoute aussi statut='active' (une programmation desactivee ne doit jamais ressortir)
+   // et le numero_car reel (car.numero_car), au lieu de l'id technique id_car_programmer
+   // qui s'affichait a tort comme "le" numero du car dans les vues.
+   public function getCarByProgrammation(int $idProgrammation)
+   {
+      $result = $this->FetchSelectWhere1(
+         "programmation_voyage.*, car.numero_car, car.matriculle",
+         "programmation_voyage
+          INNER JOIN horaire
+             ON horaire.heuredepart = programmation_voyage.id_horaire
+            AND horaire.id_compagnie = programmation_voyage.id_compagnie
+          INNER JOIN car
+             ON car.id_car = programmation_voyage.id_car_programmer",
+         "programmation_voyage.id_programmation = :id_programmation
+          AND programmation_voyage.id_compagnie = :id_compagnie
+          AND programmation_voyage.statut = 'active'",
+         [
+            ":id_programmation" => $idProgrammation,
             ":id_compagnie" => $_SESSION['id_compagnie'] ?? null,
-            ":today" => date('Y-m-d')
-        ]
-    );
+         ]
+      );
 
-    return !empty($result) ? $result[0] : null;
-}
+      return !empty($result) ? $result[0] : null;
+   }
 
 
    public function traiterEnvoi1($colis_ids, $id_car)
@@ -264,6 +272,7 @@ class Envoie_colis extends Model
 
       return $this->FetchSelectWhere1(
          "DISTINCT
+           programmation_voyage.id_programmation,
            programmation_voyage.id_car_programmer,
            programmation_voyage.id_horaire,
            programmation_voyage.id_trajet,
@@ -271,11 +280,15 @@ class Envoie_colis extends Model
            programmation_voyage.date_enregistre,
            programmation_voyage.id_compagnie AS compagnie_prog,
            horaire.heuredepart,
-           horaire.id_compagnie AS compagnie_horaire",
+           horaire.id_compagnie AS compagnie_horaire,
+           car.numero_car,
+           car.matriculle",
          "programmation_voyage
        INNER JOIN horaire
           ON horaire.heuredepart = programmation_voyage.id_horaire
-          AND horaire.id_compagnie = programmation_voyage.id_compagnie",
+          AND horaire.id_compagnie = programmation_voyage.id_compagnie
+       INNER JOIN car
+          ON car.id_car = programmation_voyage.id_car_programmer",
          $condition,
          $params
       );
