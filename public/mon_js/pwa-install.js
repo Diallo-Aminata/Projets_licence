@@ -40,9 +40,43 @@
     }
 
     // --- Service worker (nécessaire pour l'installabilité + un peu de cache statique) ---
+    // Rafraîchissement automatique : une PWA installée reste souvent ouverte des jours
+    // entiers sans jamais renaviguer, donc sans jamais revérifier seule si une nouvelle
+    // version a été déployée. On force cette vérification manuellement (au retour au
+    // premier plan + toutes les 30 min), et on ne recharge la page que lorsqu'elle est en
+    // arrière-plan (jamais pendant une saisie en cours, pour ne perdre aucune donnée).
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', function () {
-            navigator.serviceWorker.register(BASE + '/sw.js', { scope: BASE + '/' }).catch(function () {});
+            navigator.serviceWorker.register(BASE + '/sw.js', { scope: BASE + '/' }).then(function (registration) {
+                var refreshing = false;
+
+                function rechargerQuandCache() {
+                    if (refreshing) return;
+                    if (document.visibilityState === 'hidden') {
+                        refreshing = true;
+                        window.location.reload();
+                        return;
+                    }
+                    document.addEventListener('visibilitychange', function onHidden() {
+                        if (document.visibilityState === 'hidden' && !refreshing) {
+                            refreshing = true;
+                            document.removeEventListener('visibilitychange', onHidden);
+                            window.location.reload();
+                        }
+                    });
+                }
+
+                navigator.serviceWorker.addEventListener('controllerchange', rechargerQuandCache);
+
+                document.addEventListener('visibilitychange', function () {
+                    if (document.visibilityState === 'visible') {
+                        registration.update().catch(function () {});
+                    }
+                });
+                setInterval(function () {
+                    registration.update().catch(function () {});
+                }, 30 * 60 * 1000);
+            }).catch(function () {});
         });
     }
 

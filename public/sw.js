@@ -1,6 +1,6 @@
 // Service worker minimal : cache uniquement les fichiers statiques (CSS/JS/images).
 // Les pages PHP dynamiques (réservations, connexion, AJAX...) passent toujours par le réseau.
-const CACHE_NAME = 'transgest-shell-v1';
+const CACHE_NAME = 'transgest-shell-v2';
 
 self.addEventListener('install', (event) => {
     self.skipWaiting();
