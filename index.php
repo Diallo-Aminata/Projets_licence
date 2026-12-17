@@ -6,6 +6,9 @@ require_once __DIR__ . '/app/core/env.php';
 // (bascule via APP_ENV dans .env — "local" affiche les erreurs, tout le reste les masque et les journalise)
 error_reporting(E_ALL);
 if (getenv('APP_ENV') === 'local') {
+    // Les avis "Deprecated" viennent des librairies de vendor/ sous PHP 8.4+ : affiches, ils
+    // casseraient les redirections ("headers already sent"), on les masque donc a l'ecran.
+    error_reporting(E_ALL & ~E_DEPRECATED);
     ini_set('display_errors', 1);
 } else {
     ini_set('display_errors', 0);

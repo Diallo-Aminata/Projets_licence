@@ -16,6 +16,11 @@ if ($path !== '/' && is_file($file)) {
     return false;
 }
 
-$_GET['url'] = ltrim($path, '/');
+// Pas de parametre url pour la racine, comme sous Apache (sinon l'App lit un controleur vide
+// et redirige vers l'accueil en boucle).
+$url = ltrim($path, '/');
+if ($url !== '') {
+    $_GET['url'] = $url;
+}
 chdir($projectRoot);
 require $projectRoot . '/index.php';
