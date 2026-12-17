@@ -58,6 +58,10 @@ class Permission extends Model
         // lui attribue explicitement (cf. Flotte::__construct(), qui ne verifiait avant
         // que le role, rendant cette permission impossible a accorder a qui que ce soit).
         'Flotte_apercue',
+        // Compte rendu journalier des departs (module independant, saisie manuelle + PDF).
+        // Meme principe que ci-dessus : accordee d'office a Admin/super_admin/PDG seulement,
+        // un chef d'escale ne la recoit que si l'Admin la lui attribue explicitement.
+        'CompteRendu_gestion',
     ];
 
     // Chef d'escale : toutes les permissions par défaut SAUF la programmation fixe

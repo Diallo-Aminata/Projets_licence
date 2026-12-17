@@ -246,6 +246,17 @@
                 </li>
               <?php endif; ?>
 
+              <?php if ($user->userHasPermission('CompteRendu_gestion')): ?>
+                <li class="menu-label">Rapports</li>
+                <li>
+                  <a href="<?= BASE_URL ?>/admin/Comptes_rendus">
+                    <div class="parent-icon"><i class="bx bx-file"></i>
+                    </div>
+                    <div class="menu-title">Compte rendu journalier</div>
+                  </a>
+                </li>
+              <?php endif; ?>
+
               <?php
                 $peutVoirUtilisateurs = $user->userHasPermission('utilisateur_apercu');
                 $peutVoirChauffeurs = $user->userHasPermission('Configuration_gestion_car/chauffeur');
